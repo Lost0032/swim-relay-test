@@ -80,13 +80,39 @@ function cleanNumMap(m, maxKeys) {
 	return out;
 }
 
-// Скин оружия (только перекраска): { n: имя, r: редкость, h: {часть: оттенок}, s: {часть: насыщенность} }.
-// Скины с пользовательской текстурой не передаются (файл есть только у владельца) — клиент шлёт null.
+function cleanInt(v, min, max) {
+	const n = Math.floor(Number(v));
+	return Number.isFinite(n) ? Math.min(Math.max(n, min), max) : min;
+}
+
+function cleanHex(v) {
+	return typeof v === 'string' && /^[0-9a-fA-F]{6,8}$/.test(v) ? v : '';
+}
+
+// Скин оружия (только перекраска) — формат WeaponSkinData.to_net_dict() + n (имя), r (редкость).
+// Старый формат (h/s) принимается и превращается в ph/ps.
+// Скины с пользовательской текстурой не передаются — клиент шлёт null.
 function cleanWeaponSkin(sk) {
 	if (!sk || typeof sk !== 'object') return null;
-	const h = cleanNumMap(sk.h, 12);
-	if (Object.keys(h).length === 0) return null;
-	return { n: cleanStr(sk.n, 40), r: cleanStr(sk.r, 32), h, s: cleanNumMap(sk.s, 12) };
+	const ph = cleanNumMap(sk.ph ?? sk.h, 12);
+	if (Object.keys(ph).length === 0) return null;
+	return {
+		n: cleanStr(sk.n, 40),
+		r: cleanStr(sk.r, 32),
+		id: cleanStr(sk.id, 64),
+		w: cleanStr(sk.w, 64),
+		m: 0,
+		pt: cleanStr(sk.pt, 48),
+		q: cleanInt(sk.q, 0, 9),
+		wr: cleanNum01(sk.wr),
+		sd: cleanInt(sk.sd, 0, 4294967295),
+		sr: cleanInt(sk.sr, 0, 999999999),
+		cs: cleanStr(sk.cs, 48),
+		tn: cleanHex(sk.tn),
+		ph,
+		ps: cleanNumMap(sk.ps ?? sk.s, 12),
+		pv: cleanNumMap(sk.pv, 12),
+	};
 }
 
 // Запись об оружии: { id, slot, skin }.
